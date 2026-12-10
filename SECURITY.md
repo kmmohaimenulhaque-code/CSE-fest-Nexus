@@ -47,3 +47,9 @@ the platform provider.
   instructions.
 - Invalid events change no state and do not take their sequence turn.
 - Sessions are isolated: state never carries over between nights.
+
+## Code scanning triage
+
+GitHub AI code scanning alerts for this repository are triaged in
+[docs/security-scan-triage.md](docs/security-scan-triage.md): each alert
+with a verdict (fixed, or false positive by design) and the reasoning.

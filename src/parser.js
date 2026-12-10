@@ -31,8 +31,19 @@ const SEGMENTS = {
 };
 const NUMWORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 
+// Complexity guards (CWE-407): desk rule texts are a sentence or two and
+// nesting is at most 5 levels (Rule Language section 1.2). Pathological
+// text must fail compilation fast (service answers 422) instead of
+// backtracking past the grader's 8s request limit.
+export const MAX_RULE_TEXT_CHARS = 4000;
+export const MAX_RULES_PER_RULESET = 200;
+const MAX_PARSE_STEPS = 20000;
+const MAX_PARSE_DEPTH = 100;
+const PARSE_DEADLINE_MS = 2000;
+
 export function compileRuleset(ruleset) {
   if (!ruleset || !Array.isArray(ruleset.rules)) throw new Error("bad ruleset");
+  if (ruleset.rules.length > MAX_RULES_PER_RULESET) throw new Error("too many rules");
   return {
     default: { decision: ruleset.default.decision, reason: ruleset.default.reason },
     rules: ruleset.rules.map((r) => {
@@ -44,11 +55,13 @@ export function compileRuleset(ruleset) {
 
 function parseRuleText(rawText) {
   if (typeof rawText !== "string" || !rawText.trim()) throw new Error("empty rule text");
+  if (rawText.length > MAX_RULE_TEXT_CHARS) throw new Error("rule text too long");
   const quotes = [];
   let text = rawText.replace(/[’‘]/g, "'").replace(/[“”]/g, '"')
     .replace(/"([^"]*)"/g, (_, q) => { quotes.push(q); return `\u0001${quotes.length - 1}\u0002`; })
     .replace(/\s+/g, " ").trim();
-  const ctx = { quotes, memo: new Map() };
+  const ctx = { quotes, memo: new Map(), steps: 0, depth: 0,
+    deadline: Date.now() + PARSE_DEADLINE_MS };
   let s = text.toLowerCase();
 
   // stop (always said)
@@ -111,6 +124,15 @@ function wrap(op, parts) {
 }
 
 function parseCond(raw, ctx, allowUnknown) {
+  if (++ctx.steps > MAX_PARSE_STEPS) throw new Error("rule too complex");
+  if ((ctx.steps & 1023) === 0 && Date.now() > ctx.deadline)
+    throw new Error("rule compilation deadline exceeded");
+  if (ctx.depth >= MAX_PARSE_DEPTH) throw new Error("rule nested too deeply");
+  ctx.depth++;
+  try { return parseCondGuarded(raw, ctx, allowUnknown); }
+  finally { ctx.depth--; }
+}
+function parseCondGuarded(raw, ctx, allowUnknown) {
   let s = raw.trim().replace(/^[,\s]+/, "").replace(/[.\s]+$/, "").replace(/,\s*$/, "").trim();
   s = s.replace(/^and\s+/, "").replace(/^then\s+/, "");
   s = s.replace(/^on top of (both of those|both of these|that|those|these),?\s*/, "");

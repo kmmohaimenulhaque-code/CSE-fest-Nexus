@@ -660,7 +660,7 @@ export function createServer(opts = {}) {
     };
     try {
       const url = new URL(req.url, "http://localhost");
-      if (req.method === "GET" && url.pathname === "/health") return send(200, { status:"ok" });
+      if (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/")) return send(200, { status:"ok" });
       if (req.method === "POST" && url.pathname === "/decide") {
         let raw = "";
         for await (const chunk of req) {

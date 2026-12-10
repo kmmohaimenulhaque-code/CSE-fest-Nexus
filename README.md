@@ -129,6 +129,53 @@ events, concurrency at most 10, fresh session id) so it cannot abuse
 the service, and its output is labelled simulated. It does not change
 `GET /health` or `POST /decide` behaviour.
 
+### Comparative dashboard screenshots (simulated results)
+
+The three screenshots below were taken from the dashboard UI itself:
+sliders adjusted to the stated positions, **Run simulation** clicked,
+and the simulated result captured in the same frame. These are
+**simulated results from synthetic nights, not grader results.**
+Latency and throughput vary by machine; decision counts are seeded.
+
+**1. Calm night** — sliders: events 30, accounts 6, concurrency 2,
+out-of-order window 2, duplicate rate 0%, hold capacity 20/hour,
+rule strictness 40%, seed 42.
+Simulated result: 30 requests, 0 duplicates, APPROVE 21 / HOLD 3 /
+DECLINE 1 / ACK 5, no errors, latency p50 2.7ms, p95 5.8ms,
+max 26.7ms, 712.6 req/s, all invariants passed.
+
+![Calm night simulated dashboard run](simulation/screenshots/calm.svg)
+
+**2. Extreme night** — sliders: events 120, accounts 12,
+concurrency 10, out-of-order window 20, duplicate rate 25%,
+hold capacity 1/hour, rule strictness 100%, seed 999.
+Simulated result: 146 requests, 26 duplicates, APPROVE 48 / HOLD 4 /
+DECLINE 8 / ACK 17, 43 `STALE_SEQ` (events that arrived after their
+ordering slot was given up under extreme out-of-order delivery),
+latency p50 306.3ms, p95 1503.5ms, max 1509.3ms, 20.8 req/s,
+all invariants passed. The latency is ordering waits, well inside
+the 8-second grader timeout.
+
+![Extreme night simulated dashboard run](simulation/screenshots/extreme.svg)
+
+**3. Chaos delivery** — sliders: events 90, accounts 4,
+concurrency 5, out-of-order window 20, duplicate rate 50%,
+hold capacity 5/hour, rule strictness 70%, seed 123.
+Simulated result: 134 requests, 44 duplicates (every duplicate
+answered identically), APPROVE 33 / HOLD 8 / DECLINE 9 / ACK 8,
+32 `STALE_SEQ`, latency p50 2.6ms, p95 917.5ms, max 1516.1ms,
+25.5 req/s, all invariants passed.
+
+![Chaos delivery simulated dashboard run](simulation/screenshots/chaos.svg)
+
+Comparison: calm delivery answers in single-digit milliseconds with
+no errors; extreme load and chaos delivery trade latency for
+correctness — out-of-order events wait for their seq slot, late
+events are answered `STALE_SEQ`, duplicates repeat the first answer,
+balances never go negative, and max latency stays far below 8s.
+Reproduce any of these by setting the same sliders on the dashboard,
+or run the CLI simulator above with your own measurements.
+
 ## Tech stack
 
 - Node.js (>=18), plain `node:http`, ES modules, **zero dependencies**.

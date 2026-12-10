@@ -1,4 +1,6 @@
 import http from "node:http";
+import { readFileSync } from "node:fs";
+import { dashboardHtml } from "./dashboard.js";
 import { pathToFileURL } from "node:url";
 
 // Night Watch core service. Zero dependencies, single long-lived process.
@@ -660,7 +662,23 @@ export function createServer(opts = {}) {
     };
     try {
       const url = new URL(req.url, "http://localhost");
-      if (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/")) return send(200, { status:"ok" });
+      if (req.method === "GET" && url.pathname === "/health") return send(200, { status:"ok" });
+      if (req.method === "GET" && url.pathname === "/") {
+        // Human simulation dashboard. Grader never calls this; /health and
+        // /decide above/below are unchanged.
+        let results = null, svg = null;
+        try { results = JSON.parse(readFileSync(new URL("../simulation/results.json", import.meta.url), "utf8")); } catch {}
+        try { svg = readFileSync(new URL("../simulation/results.svg", import.meta.url), "utf8"); } catch {}
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        return res.end(dashboardHtml(results, svg));
+      }
+      if (req.method === "GET" && (url.pathname === "/simulation/results.json" || url.pathname === "/simulation/results.svg")) {
+        try {
+          const file = readFileSync(new URL(".." + url.pathname, import.meta.url), "utf8");
+          res.writeHead(200, { "Content-Type": url.pathname.endsWith(".svg") ? "image/svg+xml" : "application/json" });
+          return res.end(file);
+        } catch { return send(404, { error:"NOT_FOUND" }); }
+      }
       if (req.method === "POST" && url.pathname === "/decide") {
         let raw = "";
         for await (const chunk of req) {

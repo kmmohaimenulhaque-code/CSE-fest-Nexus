@@ -1,0 +1,148 @@
+{
+  "simulated": true,
+  "disclaimer": "SIMULATED results from synthetic seeded nights. Not grader results, not hidden-night results.",
+  "generated_at": "2026-12-10T12:36:54.326Z",
+  "target": "local ephemeral instance (spawned by simulate.mjs)",
+  "parameters": {
+    "seed": 20261210,
+    "nights": 12,
+    "events_per_night": 400,
+    "accounts": 20,
+    "concurrency": 40,
+    "out_of_order_window": 24,
+    "duplicate_rate": 0.12,
+    "drop_rate": 0.03,
+    "hold_capacity": 3,
+    "rule_strictness": 0.85,
+    "gap_timeout_ms": 300
+  },
+  "totals": {
+    "requests": 5418,
+    "wall_ms": 49449,
+    "throughput_req_per_s": 109.6,
+    "decisions": {
+      "APPROVE": 1962,
+      "HOLD": 526,
+      "DECLINE": 761,
+      "ACK": 1394
+    },
+    "errors": {
+      "STALE_SEQ": 157
+    },
+    "taka_held": 15490484,
+    "taka_declined": 36554147
+  },
+  "latency": {
+    "p50_ms": 315.23,
+    "p95_ms": 923.68,
+    "max_ms": 2716.73
+  },
+  "invariants": [
+    {
+      "label": "health returns {status:ok}",
+      "pass": true,
+      "detail": "{\"status\":\"ok\"}"
+    },
+    {
+      "label": "balance never negative",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "duplicate answers identical",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "dropped seq late delivery = STALE_SEQ",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "seq-order ledger matches every balance_after",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "session isolation (same account ids, independent nights)",
+      "pass": true,
+      "detail": "ledger recomputed per night; cross-session leakage would break it"
+    },
+    {
+      "label": "edge: session start ACK",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "edge: hold reserves funds",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "edge: hold capacity exhausted -> approve",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "edge: duplicate answer identical",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "edge: payload mismatch 409",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "edge: INTERNAL approve credited receiver (5000+3000-8000=0)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "edge: freeze action",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "edge: credit-in to frozen account approved",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "edge: money-out from frozen declined",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "edge: validation INVALID_FIELD",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "edge: valid retry same seq after invalid",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "edge: gap timeout skips dropped seq",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "edge: late dropped event STALE_SEQ",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "edge: unknown session",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "label": "every response within 8s grader timeout",
+      "pass": true,
+      "detail": "max 2716.73ms"
+    }
+  ],
+  "invariant_summary": "21/21 passed"
+}

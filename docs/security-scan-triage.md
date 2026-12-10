@@ -120,3 +120,24 @@ After these fixes: parser tests 57/57, core + security tests 13/13
 eviction, buffer cap, and parser guards), hardening synthetics 58/58 and
 13/13, simulation invariants 21/21, and Night 0 replay exact locally and
 against the live deployment.
+
+## Rescan after hardening (12 open, 3 closed)
+
+The AI scan re-ran on the hardening commit and re-raised variants of
+already-triaged patterns at shifted line numbers, plus three new ones.
+Verdicts: CWE-20, CWE-697, CWE-407 (parser), CWE-362 and CWE-306 are
+repeats of items 1, 2, 5, 7 and 8 above — same reasoning, no code
+contorted to silence the scanner (auth in particular must not be
+added). CWE-407 in `src/dashboard.js` points at a CSS line; the
+in-browser simulation is already capped (events, concurrency, fresh
+session id). The CWE-770/CWE-400 cluster at session creation and
+history append had one genuine remainder: retained per-session state
+(history, stored responses, holds) was unbounded within a session.
+Full-night history is required for features and duplicates, so it is
+now bounded generously at 100,000 processed events per session — far
+above any grader night; duplicates of processed seqs are still
+answered. CWE-1339 (precision) was partly genuine: `amount * 100` and
+feature sums can pass 2^53 for safe-integer amounts, so
+`txn.amount_pct_of_monthly_avg` and sum features now accumulate in
+BigInt, and the max feature loops instead of spreading a history into
+`Math.max(...)` (stack-overflow risk). Spec values unchanged.

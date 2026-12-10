@@ -89,3 +89,15 @@ test("parser complexity guards fail fast, normal rules unaffected", () => {
     "If the amount is 50000 Taka or more, hold it for the analysts as mule activity, and keep checking the rest."));
   assert.equal(ok.rules[0].then.decision, "HOLD");
 });
+
+test("per-session event cap bounds retained state; duplicates still answered", async () => {
+  const svc = createService({ compileRuleset: stubCompile, maxEventsPerSession: 3 });
+  assert.equal((await svc.decide(startEv("S-cap"))).status, 200);
+  const l2 = login("S-cap", 2), l3 = login("S-cap", 3);
+  assert.equal((await svc.decide(l2)).body.decision, "ACK");
+  assert.equal((await svc.decide(l3)).body.decision, "ACK");
+  assert.deepEqual(await svc.decide(login("S-cap", 4)),
+    { status:400, body:{ error:"INVALID_FIELD" } });
+  assert.deepEqual(await svc.decide(l3), await svc.decide(l3)); // duplicate ok
+  assert.equal(svc.sessions.get("S-cap").history.length, 3);
+});

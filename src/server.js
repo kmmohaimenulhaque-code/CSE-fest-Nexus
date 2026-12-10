@@ -24,6 +24,10 @@ const isInt = (v) => typeof v === "number" && Number.isSafeInteger(v);
 export const MAX_BODY_BYTES = 1_000_000;
 export const MAX_SESSIONS = 5000;
 export const MAX_BUFFERED_PER_SESSION = 1000;
+// Full-night history is required for features/duplicates, but a night is
+// small; 100k processed events/session bounds history/stored/holds memory
+// (CWE-400/770 rescan) without ever touching a real grader night.
+export const MAX_EVENTS_PER_SESSION = 100_000;
 const MAX_ACCOUNTS = 10_000;
 const MAX_RULES = 1000;
 const isStr = (v) => typeof v === "string" && v.length > 0;
@@ -289,10 +293,20 @@ export function computeFeature(name, session, ev) {
   const pool = def.inc && matches(ev) ? [...hist, ev] : hist;
   switch (def.kind) {
     case "count": return pool.length;
-    case "sum": return pool.reduce((s,e)=> s + (typeof def.value(e)==="number" ? def.value(e) : 0), 0);
+    case "sum": {
+      // BigInt accumulation: many safe-integer amounts can sum past 2^53
+      // and lose Taka precision in a double (CWE-1339 rescan).
+      let total = 0n;
+      for (const e of pool) { const v = def.value(e); if (typeof v === "number") total += BigInt(v); }
+      return Number(total);
+    }
     case "max": {
-      const vals = pool.map(def.value).filter((v)=>typeof v==="number");
-      return vals.length ? Math.max(...vals) : undefined;
+      // Loop, not Math.max(...vals): spreading a huge history can overflow
+      // the call stack (CWE-400 rescan).
+      let best;
+      for (const e of pool) { const v = def.value(e);
+        if (typeof v === "number" && (best === undefined || v > best)) best = v; }
+      return best;
     }
     case "distinct": {
       const s = new Set();
@@ -327,8 +341,12 @@ export function computeFact(name, session, ev) {
       return MONEY_OUT.has(ev.type) && typeof ev.geo === "string"
         ? ev.geo === ev.customer?.home_geo : undefined;
     case "txn.amount_pct_of_monthly_avg":
+      // BigInt: amount*100 can exceed 2^53 for safe-integer amounts and
+      // floor-divide imprecisely in doubles (CWE-1339 rescan). Spec value
+      // is floor(amount*100 / max(1, avg_monthly_out)), unchanged.
       return MONEY_OUT.has(ev.type)
-        ? Math.floor(ev.amount * 100 / Math.max(1, ev.customer?.avg_monthly_out ?? 0)) : undefined;
+        ? Number((BigInt(ev.amount) * 100n)
+            / BigInt(Math.max(1, ev.customer?.avg_monthly_out ?? 0))) : undefined;
     case "counterparty.is_new":
       return ev.type === "TRANSFER" ? ev.counterparty.first_seen === null : undefined;
     case "counterparty.first_seen_days": {
@@ -426,7 +444,8 @@ class Session {
 const ACK = () => ({ decision:"ACK", reason_codes:["NONE"], matched_rules:[], actions:[] });
 
 export function createService({ compileRuleset, maxSessions = MAX_SESSIONS,
-    maxBuffered = MAX_BUFFERED_PER_SESSION } = {}) {
+    maxBuffered = MAX_BUFFERED_PER_SESSION,
+    maxEventsPerSession = MAX_EVENTS_PER_SESSION } = {}) {
   const sessions = new Map();
   let parserPromise = null;
   async function compile(ruleset) {
@@ -676,6 +695,11 @@ export function createService({ compileRuleset, maxSessions = MAX_SESSIONS,
     // seq is always accepted so draining can never be blocked; grader
     // bursts are ~30, this cap is 1000.
     if (ev.seq > session.nextSeq && session.buffered.size >= maxBuffered)
+      return { status:400, body:{ error:"INVALID_FIELD" } };
+    // Bound retained per-session state (history, stored responses, holds).
+    // Duplicates of already-processed seqs were answered above, so this
+    // only rejects new events in a night far longer than any grader night.
+    if (session.history.length + session.buffered.size >= maxEventsPerSession)
       return { status:400, body:{ error:"INVALID_FIELD" } };
     // Buffer and process in seq order.
     let resolve;

@@ -520,10 +520,9 @@ export function createService({ compileRuleset, maxSessions = MAX_SESSIONS,
     const facts = {};
     for (const n of factNames) { const v = getFact(n); facts[n] = v === undefined ? null : v; }
 
-    // Multi-match aggregation is not stated explicitly in the docs.
-    // Most severe matched decision wins (DECLINE > HOLD > APPROVE):
-    // priority order + stop flag + "keep checking the rest" only make
-    // sense if later rules can escalate, never de-escalate.
+    // Admin clarification 2026-12-10: strictest matched decision wins
+    // (DECLINE > HOLD > APPROVE), and reason_codes contains reasons only
+    // from matched rules whose decision is the winning decision.
     const SEVERITY = { APPROVE: 0, HOLD: 1, DECLINE: 2 };
     let decision = session.ruleset.default.decision;
     let reasons = [session.ruleset.default.reason];
@@ -533,10 +532,14 @@ export function createService({ compileRuleset, maxSessions = MAX_SESSIONS,
         matched.push(r.id); matchedRules.push(r);
         if (matched.length === 1 || SEVERITY[r.then.decision] > SEVERITY[decision])
           decision = r.then.decision;
-        if (matched.length === 1) reasons = [r.then.reason];
-        else if (!reasons.includes(r.then.reason)) reasons.push(r.then.reason);
         if (r.stop) break;
       }
+    }
+    if (matchedRules.length) {
+      reasons = [];
+      for (const r of matchedRules)
+        if (r.then.decision === decision && !reasons.includes(r.then.reason))
+          reasons.push(r.then.reason);
     }
     if (reasons.length > 1) reasons = reasons.filter((r)=>r !== "NONE");
     if (!reasons.length) reasons = ["NONE"];

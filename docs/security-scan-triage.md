@@ -7,6 +7,13 @@ automated grader; valid grader traffic must stay byte-identical, so fixes
 below only change behaviour for abusive/pathological input the grader
 never sends (several nights at once, bursts of about 30, 8s per request).
 
+![GitHub code scanning: 9 open alerts](code-scanning-alerts.svg)
+
+Short version: we fixed the genuine ones (resource limits, parser
+complexity, excessive iteration), hardened input validation, and
+documented the rest as false positives by design below. Fixes are
+covered by `test/security.test.mjs`; the graded API is unchanged.
+
 | # | Alert | Verdict |
 |---|-------|---------|
 | 1 | CWE-20 Improper Input Validation (`src/server.js`) | Partly genuine — hardened |

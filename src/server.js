@@ -698,6 +698,13 @@ export function createServer(opts = {}) {
     try {
       const url = new URL(req.url, "http://localhost");
       if (req.method === "GET" && url.pathname === "/health") return send(200, { status:"ok" });
+      if (req.method === "GET" && url.pathname === "/version") {
+        // Human verification only. Render sets RENDER_GIT_COMMIT on the
+        // deployed instance; locally it is absent and we say so (null),
+        // never a fabricated hash. Grader never calls this.
+        return send(200, { service:"night-watch",
+          commit: process.env.RENDER_GIT_COMMIT || null });
+      }
       if (req.method === "GET" && url.pathname === "/") {
         // Human simulation dashboard. Grader never calls this; /health and
         // /decide above/below are unchanged.

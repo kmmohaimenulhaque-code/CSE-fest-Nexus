@@ -3,6 +3,11 @@
 // behaviour this page does not change. Everything shown or run here is
 // SIMULATED (synthetic nights), never grader results.
 
+// Night 0 practice deliveries + expected responses (explanation omitted,
+// it is not scored), embedded verbatim from the problem set for the
+// in-browser verification button. Practice night only, not grader data.
+const NIGHT0 = [{"event":{"session_id":"S-014","seq":1,"received_at":"2026-12-10T22:30:00+06:00","ts":"2026-12-10T22:30:00+06:00","type":"SESSION_START","config":{"night_start":"2026-12-10T22:30:00+06:00","night_end":"2026-12-11T04:00:00+06:00","hold_capacity_per_hour":5,"gap_timeout_ms":1500,"accounts":[{"account_id":"A-113","customer_id":"C-113","balance":80000}],"rules":{"version":"R-1","default":{"decision":"APPROVE","reason":"NONE"},"rules":[{"id":"R-ATO-02","priority":10,"enabled":true,"text":"If the customer's SIM was swapped 60 minutes ago or less, and it's a transfer to a payee they have never paid before, and on top of both of those either the amount is 50000 Taka or more or the account has already sent 1 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this one, then decline it as an account takeover, freeze the account, and don't check any further rules."}]}}},"status":200,"expected":{"decision":"ACK","reason_codes":["NONE"],"matched_rules":[],"actions":[]},"wave":"seq","block":null},{"event":{"session_id":"S-014","seq":2,"received_at":"2026-12-10T22:40:02+06:00","ts":"2026-12-10T22:40:00+06:00","type":"LOGIN","customer":{"id":"C-113","segment":"SALARIED","age_band":"26-35","avg_monthly_out":30000,"home_geo":"Rajshahi","account_age_days":1460,"last_active_days":1},"device_id":"D-ff02","geo":"Dhaka","success":false},"status":200,"expected":{"decision":"ACK","reason_codes":["NONE"],"matched_rules":[],"actions":[]},"wave":"seq","block":null},{"event":{"session_id":"S-014","seq":3,"received_at":"2026-12-10T23:06:10+06:00","ts":"2026-12-10T23:03:00+06:00","type":"LOGIN","customer":{"id":"C-113","segment":"SALARIED","age_band":"26-35","avg_monthly_out":30000,"home_geo":"Rajshahi","account_age_days":1460,"last_active_days":1},"device_id":"D-ff02","geo":"Dhaka","success":false},"status":200,"expected":{"decision":"ACK","reason_codes":["NONE"],"matched_rules":[],"actions":[]},"wave":"ooo","block":0},{"event":{"session_id":"S-014","seq":4,"received_at":"2026-12-10T23:05:04+06:00","ts":"2026-12-10T23:05:00+06:00","type":"SIM_SWAP","customer":{"id":"C-113","segment":"SALARIED","age_band":"26-35","avg_monthly_out":30000,"home_geo":"Rajshahi","account_age_days":1460,"last_active_days":1}},"status":200,"expected":{"decision":"ACK","reason_codes":["NONE"],"matched_rules":[],"actions":[]},"wave":"ooo","block":0},{"event":{"session_id":"S-014","seq":5,"received_at":"2026-12-10T23:10:00+06:00","ts":"2026-12-10T23:10:00+06:00","type":"RULES_UPDATE","rules":{"version":"R-2","default":{"decision":"APPROVE","reason":"NONE"},"rules":[{"id":"R-ATO-02","priority":10,"enabled":true,"text":"Decline it as an account takeover and freeze the account when three things come together: the customer's latest SIM swap was 60 minutes ago or less, it's a transfer to a payee this customer has never paid before, and either the amount is at least 50000 Taka or this account already made at least 1 outgoing payment (a transfer, MFS cash-out, card payment or bill payment) in the 10 minutes before this one. Once that matches, don't check any further rules."},{"id":"R-ATO-03","priority":20,"enabled":true,"text":"If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."}]}},"status":200,"expected":{"decision":"ACK","reason_codes":["NONE"],"matched_rules":[],"actions":[]},"wave":"seq","block":null},{"event":{"session_id":"S-014","seq":6,"received_at":"2026-12-10T23:20:03+06:00","ts":"2026-12-10T23:20:00+06:00","type":"TRANSFER","customer":{"id":"C-113","segment":"SALARIED","age_band":"26-35","avg_monthly_out":30000,"home_geo":"Rajshahi","account_age_days":1460,"last_active_days":1},"account_id":"A-113","rail":"NPSB","device_id":"D-ff02","geo":"Dhaka","counterparty":{"account_id":"X-771","bank":"Eastern Bank","name":"Rakib Traders","first_seen":null},"amount":15000,"memo":"invest bonus"},"status":200,"expected":{"decision":"HOLD","reason_codes":["ACCOUNT_TAKEOVER"],"matched_rules":["R-ATO-03"],"actions":[],"balance_after":65000,"facts":{"f.mins_since_sim_swap":15,"counterparty.is_new":true,"f.out_count_10m":0,"f.failed_logins_45m":2}},"wave":"seq","block":null},{"event":{"session_id":"S-014","seq":7,"received_at":"2026-12-10T23:30:00+06:00","ts":"2026-12-10T23:30:00+06:00","type":"SESSION_END"},"status":200,"expected":{"decision":"ACK","reason_codes":["NONE"],"matched_rules":[],"actions":[]},"wave":"seq","block":null}];
+
 export function dashboardHtml(results, svg) {
   const r = results || null;
   const headline = r
@@ -29,6 +34,8 @@ export function dashboardHtml(results, svg) {
   .graph svg{width:100%;height:auto;border-radius:10px}
   code{background:#0b1220;border:1px solid #22365a;border-radius:6px;padding:1px 6px}
   .muted{color:#9fb3c8} .ok{color:#2ecc71;font-weight:700}
+  .checking{color:#f5b041;font-weight:700} .fail{color:#e74c3c;font-weight:700}
+  .proofbtn{margin-top:10px;margin-right:10px;padding:10px 18px;font-size:15px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
   label{display:block;font-size:14px;color:#cfe0f1} label output{float:right;color:#fff;font-weight:700}
   input[type=range]{width:100%;accent-color:#f5b041}
@@ -42,12 +49,28 @@ export function dashboardHtml(results, svg) {
 <header>
   <h1>🌙 Night Watch <span class="badge">SIMULATED RESULTS</span></h1>
   <p class="sub">Byte City fraud rule engine · RUET CSE Fest 2K27 prelim ·
-  service status: <span id="status" class="ok">checking…</span></p>
+  service status: <span id="status" class="checking">checking…</span></p>
   <p class="sub">Endpoints: <code>GET /health</code> · <code>POST /decide</code> ·
   stored graph: <a href="/simulation/results.svg">results.svg</a> ·
   data: <a href="/simulation/results.json">results.json</a></p>
 </header>
 <main>
+  <section class="card" id="proof">
+    <h2>Live proof — verify it yourself, right now</h2>
+    <p class="muted">Nothing here is static text. On page load your browser
+    fetches <code>GET /health</code> (cache-busting, no-store) and shows the
+    exact response it got. The Night 0 button POSTs the 7 practice-night
+    deliveries from the problem statement to <code>POST /decide</code> with a
+    fresh session id and compares every answer field-by-field against the
+    published expected responses. Practice night, simulated verification —
+    not grader results.</p>
+    <p>Health: <span id="proof-health" class="checking">checking…</span></p>
+    <pre id="proof-health-detail">Waiting for the live fetch…</pre>
+    <p>Deployed commit: <span id="proof-version" class="checking">checking…</span></p>
+    <button id="recheck" class="proofbtn">Re-check health</button>
+    <button id="verify-night0" class="proofbtn">Verify with Night 0</button>
+    <pre id="proof-night0">Not run yet. 7 practice deliveries, wave order [4,3] sent concurrently, exactly as published.</pre>
+  </section>
   <section class="card">
     <h2>Stored simulated results — not grader results</h2>
     <p>${headline}</p>
@@ -89,9 +112,103 @@ export function dashboardHtml(results, svg) {
 const $ = id => document.getElementById(id);
 for (const id of ["events","accounts","concurrency","ooo","dup","holdcap","strict","seed"])
   $(id).addEventListener("input", () => $("o-"+id).textContent = $(id).value);
-fetch("/health").then(r => r.json()).then(b =>
-  $("status").textContent = b.status === "ok" ? "ok" : JSON.stringify(b))
-  .catch(() => $("status").textContent = "unreachable");
+const NIGHT0 = ${JSON.stringify(NIGHT0)};
+const canon = v => Array.isArray(v) ? "[" + v.map(canon).join(",") + "]"
+  : (v && typeof v === "object")
+    ? "{" + Object.keys(v).sort().map(k => JSON.stringify(k)+":"+canon(v[k])).join(",") + "}"
+    : JSON.stringify(v);
+async function checkHealth() {
+  const el = $("proof-health"), head = $("status");
+  el.className = "checking"; el.textContent = "checking…";
+  head.className = "checking"; head.textContent = "checking…";
+  const t0 = performance.now();
+  try {
+    const r = await fetch("/health?t=" + Date.now(), {cache:"no-store"});
+    const text = await r.text();
+    const ms = (performance.now() - t0).toFixed(1);
+    let ok = false;
+    try { ok = r.status === 200 && JSON.parse(text).status === "ok"; } catch {}
+    el.className = ok ? "ok" : "fail";
+    el.textContent = ok ? "ok — live fetch succeeded" : "unexpected response";
+    head.className = ok ? "ok" : "fail";
+    head.textContent = ok ? "ok" : "unexpected response";
+    $("proof-health-detail").textContent =
+      "GET /health  ->  HTTP " + r.status + "  in " + ms + "ms\\n" +
+      "exact body: " + text + "\\n" +
+      "fetched at: " + new Date().toISOString() + " (your browser clock)";
+  } catch (e) {
+    el.className = "fail"; el.textContent = "unreachable — fetch failed";
+    head.className = "fail"; head.textContent = "unreachable";
+    $("proof-health-detail").textContent =
+      "GET /health failed at " + new Date().toISOString() + ": " + e.message;
+  }
+}
+async function checkVersion() {
+  const el = $("proof-version");
+  try {
+    const r = await fetch("/version?t=" + Date.now(), {cache:"no-store"});
+    const b = await r.json();
+    if (b.commit && /^[0-9a-f]{7,40}$/i.test(b.commit)) {
+      el.className = "ok";
+      el.innerHTML = '<a href="https://github.com/kmmohaimenulhaque-code/CSE-fest-Nexus/commit/' +
+        b.commit + '">' + b.commit.slice(0,7) + '</a> (from the hosting environment)';
+    } else {
+      el.className = "muted";
+      el.textContent = "local/unknown — hosting environment reported no commit";
+    }
+  } catch (e) {
+    el.className = "fail"; el.textContent = "could not fetch /version: " + e.message;
+  }
+}
+$("recheck").addEventListener("click", () => { checkHealth(); checkVersion(); });
+checkHealth(); checkVersion();
+
+$("verify-night0").addEventListener("click", async () => {
+  const btn = $("verify-night0"); btn.disabled = true;
+  const out = $("proof-night0");
+  const sid = "NIGHT0-VERIFY-" + Date.now().toString(36) + "-" +
+    Math.random().toString(36).slice(2,8);
+  out.textContent = "Running Night 0 practice verification, session " + sid + " …";
+  const lines = [];
+  let passed = 0;
+  const send = async d => {
+    const ev = JSON.parse(JSON.stringify(d.event)); ev.session_id = sid;
+    const t0 = performance.now();
+    const r = await fetch("/decide", {method:"POST",
+      headers:{"Content-Type":"application/json"}, body:JSON.stringify(ev)});
+    const body = await r.json().catch(() => ({}));
+    return {d, status:r.status, body, ms:(performance.now()-t0).toFixed(1)};
+  };
+  const check = ({d, status, body, ms}) => {
+    const fields = ["decision","reason_codes","matched_rules","actions"];
+    if ("balance_after" in d.expected) fields.push("balance_after");
+    if ("facts" in d.expected) fields.push("facts");
+    const bad = fields.filter(f => canon(body[f]) !== canon(d.expected[f]));
+    const ok = status === d.status && bad.length === 0;
+    if (ok) passed++;
+    lines.push("seq " + d.event.seq + " " + d.event.type + ": " +
+      (ok ? "PASS" : "FAIL") + "  HTTP " + status + "  " + ms + "ms" +
+      (bad.length ? "  mismatched fields: " + bad.join(", ") +
+        "\\n  got      " + JSON.stringify(body) +
+        "\\n  expected " + JSON.stringify(d.expected) : ""));
+  };
+  try {
+    check(await send(NIGHT0[0]));
+    check(await send(NIGHT0[1]));
+    const wave = await Promise.all([send(NIGHT0[3]), send(NIGHT0[2])]);
+    wave.sort((a,b) => a.d.event.seq - b.d.event.seq).forEach(check);
+    for (const d of NIGHT0.slice(4)) check(await send(d));
+    lines.push("");
+    lines.push(passed === 7
+      ? "7/7 exact — every practice answer matched the published expected response."
+      : passed + "/7 exact — see FAIL lines above.");
+    lines.push("Practice night (Night 0), simulated verification, not grader results.");
+  } catch (e) {
+    lines.push("Verification failed to run: " + e.message);
+  }
+  out.textContent = lines.join("\\n");
+  btn.disabled = false;
+});
 
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;
   let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;

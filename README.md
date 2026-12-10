@@ -129,6 +129,33 @@ events, concurrency at most 10, fresh session id) so it cannot abuse
 the service, and its output is labelled simulated. It does not change
 `GET /health` or `POST /decide` behaviour.
 
+### Verify the live service yourself
+
+The status on the dashboard is not static text. On page load your
+browser fetches `GET /health` (cache-busting, no-store), and the
+**Live proof** panel shows the exact body, HTTP status, latency and
+fetch timestamp; it starts at "checking" and only turns ok on a real
+successful fetch. **Re-check health** repeats it. The panel also
+shows the deployed commit from `GET /version` (reported by the
+hosting environment, linked to GitHub; "local/unknown" when the
+environment reports none).
+
+**Verify with Night 0** POSTs the 7 practice-night deliveries from
+the problem statement to `POST /decide` with a fresh session id
+(wave order [4,3] concurrently) and compares each answer
+field-by-field — decision, reason codes, matched rules, actions,
+balance, facts — against the published expected responses, showing
+pass/fail per seq. Practice night, simulated verification, not
+grader results.
+
+From a terminal, against any deployment:
+
+```sh
+curl https://night-watch-nexus.onrender.com/health
+curl https://night-watch-nexus.onrender.com/version
+npm run simulate -- --url https://night-watch-nexus.onrender.com
+```
+
 ### Comparative dashboard screenshots (simulated results)
 
 The three screenshots below were taken from the dashboard UI itself:

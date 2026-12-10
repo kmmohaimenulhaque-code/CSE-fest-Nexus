@@ -232,3 +232,10 @@ or run the CLI simulator above with your own measurements.
 Built with AI coding assistants (Muse) during the contest window, as
 allowed by the rulebook. All code was written after the problem was
 revealed at 6:00 PM on 10 December 2026.
+
+Gemini and ChatGPT helped with code review. GitHub's AI Scan code
+scanning feature helped us identify security vulnerabilities; every
+alert it raised is triaged or cited in
+[docs/security-scan-triage.md](docs/security-scan-triage.md), including
+the rescan alerts, with genuine issues fixed and false positives
+documented with reasons.

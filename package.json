@@ -1,0 +1,1 @@
+{"description":"Byte City Night Watch rule engine service (RUET CSE Fest 2K27 prelim)","engines":{"node":">=18"},"name":"night-watch","private":true,"scripts":{"start":"node src/server.js","test":"node --test test/*.test.mjs"},"type":"module","version":"1.0.0"}

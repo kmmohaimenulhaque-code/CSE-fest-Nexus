@@ -638,7 +638,10 @@ export function createService({ compileRuleset, maxSessions = MAX_SESSIONS,
         armGapTimer(session);
       }).catch((e)=>console.error("gap error", e));
     }, session.config.gap_timeout_ms);
-    session.gapTimer.unref?.();
+    // Deliberately ref'd: the timer only exists while buffered events are
+    // waiting on a gap, and it must fire even when the service is embedded
+    // without a listening HTTP server (tests). It is cleared as soon as the
+    // buffer drains, so it never holds a process open beyond one gap timeout.
   }
 
   // Main entry: one parsed JSON body -> {status, body}

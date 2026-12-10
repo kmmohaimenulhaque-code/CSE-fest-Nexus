@@ -1,11 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "../src/server.js";
 import { compileRuleset } from "./stub-parser.mjs";
 
+// Organiser practice night, kept as a test fixture so a clean clone can run
+// npm test. Test-only: the service in src/ never reads this file.
+const fixture = new URL("./fixtures/Night_Watch_Night_0.json", import.meta.url);
+const sibling = new URL(
+  "../../problem-set/problem_set/Night_Watch_Night_0.json", import.meta.url);
 const night0 = JSON.parse(readFileSync(
-  new URL("../../problem-set/problem_set/Night_Watch_Night_0.json", import.meta.url), "utf8"));
+  existsSync(fixture) ? fixture : sibling, "utf8"));
 
 test("Night 0 replay, wave order [4,3] sent concurrently", async (t) => {
   const server = createServer({ compileRuleset });
